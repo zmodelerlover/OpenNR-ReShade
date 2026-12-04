@@ -12,6 +12,8 @@
 namespace ui {
 
 void DrawGeneral(PanelSettings &s, const PanelStatus &status, PanelActions &actions);
+// mochizuki's own rows, under the runtime choice in General when it runs.
+void DrawMochizuki(PanelSettings &s, const PanelStatus &status);
 void DrawPerformance(PanelSettings &s, const PanelStatus &status, PanelActions &actions);
 void DrawImage(PanelSettings &s, const PanelStatus &status);
 void DrawDebug(PanelSettings &s, const PanelStatus &status, PanelActions &actions);

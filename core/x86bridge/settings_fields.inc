@@ -68,3 +68,22 @@ X(float, outputSmoothLimit, "OutputSmoothLimit", 10, -1e9, 1e9)
 // The runtime's Quality, on a danielblnc build that has one (runtime_offsets.h, kQuality): 1 fast,
 // its own default, 0 reference, NVIDIA's exact arithmetic. Written over its dlssnr_on_amd.ini.
 X(int32_t, quality, "Quality", 1, 0, 1)
+// mochizuki (mochizuki.inc), the OptiScaler fork's keys. The network: the 310.8 model, CC_SILVER_AARDWOLD_OPTIMIZED
+// (MochizukiInt4, at MochizukiOptimizedLayers 0 Quality .. 3 Ultra Performance) and CC_SMALL_FP8_OPTIMIZED
+// (MochizukiExperimental, at MochizukiSmallOptimizedLayers 0 Quality, 2 Performance, 3 Ultra Performance). Then the
+// Style grade and its closed form, Passes (fast) and its method (0 Extrapolation, 1 Feedback, 2 Hybrid, 3 Edit
+// strength, 4 Interleaved) with Interleaved's pass count and preset, and two read when the session starts: ACO's
+// machine code and the RX 6000 network's INT8 form. On the wire since v7.
+X(uint32_t, mzOriginalModel, "MochizukiOriginalModel", 0, 0, 1)
+X(uint32_t, mzInt4, "MochizukiInt4", 0, 0, 1)
+X(uint32_t, mzExperimental, "MochizukiExperimental", 0, 0, 1)
+X(int32_t, mzOptimizedLayers, "MochizukiOptimizedLayers", 3, 0, 3)
+X(int32_t, mzSmallOptimizedLayers, "MochizukiSmallOptimizedLayers", 0, 0, 3)
+X(uint32_t, mzStyleGrade, "MochizukiStyleGrade", 1, 0, 1)
+X(uint32_t, mzStyleGradeAccel, "MochizukiStyleGradeAcceleration", 1, 0, 1)
+X(uint32_t, mzFastPasses, "MochizukiRenoPassesMode", 0, 0, 1)
+X(int32_t, mzFastMethod, "MochizukiRenoFastMethod", 0, 0, 4)
+X(int32_t, mzInterleavedPasses, "MochizukiRenoFastInterleavedPasses", 3, 2, 8)
+X(int32_t, mzInterleavedPreset, "MochizukiRenoFastInterleavedPreset", 1, 1, 2)
+X(uint32_t, mzAco, "MochizukiAco", 1, 0, 1)
+X(uint32_t, mzRdna2Int8, "MochizukiRdna2Int8", 1, 0, 1)

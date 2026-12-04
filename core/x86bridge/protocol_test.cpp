@@ -15,7 +15,7 @@ int main(){
     for(auto status:{Result::Original,Result::Error,Result::Ready}){a.result=status;assert(!Confirmed(a,f,false));}
     a.result=Result::Neural;assert(Confirmed(a,f,false));a.frame--;assert(!Confirmed(a,f,false));a.frame=f.id;a.generation--;assert(!Confirmed(a,f,false));
     a.generation=f.generation;a.result=Result::Transport;assert(!Confirmed(a,f,false)&&Confirmed(a,f,true));
-    h=Header{};h.bytes=sizeof(Hello);h.version=1;assert(!ValidHeader(h));h.version=2;assert(!ValidHeader(h));h.version=3;assert(!ValidHeader(h));h.version=4;assert(!ValidHeader(h));
+    h=Header{};h.bytes=sizeof(Hello);for(uint32_t v=1;v<Version;++v){h.version=v;assert(!ValidHeader(h));}
     for(auto kind:{Kind::GetState,Kind::SetState,Kind::SaveSettings,Kind::ReloadSettings,Kind::Command,Kind::Status}){h=Header{};h.kind=kind;h.bytes=BodyBytes(kind);assert(ValidHeader(h));++h.bytes;assert(!ValidHeader(h));}
     WireSettings settings{};settings.settings_revision=0x123456789abcdef0ULL;
     settings.skin=-1;settings.structure=3;settings.language=1;settings.passOverride[2]=1;settings.passSkin[2]=2;
@@ -49,7 +49,12 @@ int main(){
     assert(static_cast<uint32_t>(StandDown::FenceWait)==5&&static_cast<uint32_t>(StandDown::TooSlow)==6&&static_cast<uint32_t>(StandDown::NotSameFrame)==7);
     status.mochizuki=2;status.danielblnc=0;status.networkMs=6.8f;std::memcpy(&statusCopy,&status,sizeof(status));assert(statusCopy.reason==2&&statusCopy.mochizuki==2&&statusCopy.networkMs==6.8f);
     status.stallMs=3646;std::memcpy(&statusCopy,&status,sizeof(status));assert(statusCopy.stallMs==3646&&statusCopy.networkMs==6.8f);
-    static_assert(Version==6&&sizeof(WireStatus)==132&&sizeof(StateSnapshot)==372);
-    printf("PASS protocol v6 WireSettings=240 WireStatus=132 StateSnapshot=372 WireCommand=16; roundtrips, table ranges, NaN/Inf, old-version rejection, revisions, command dedup, stand-down code, runtime line, stall time\n");
+    // mochizuki's rows clamp to the table's ranges, and its status crosses as it is.
+    settings.passSkin[0]=-1;settings.mzInterleavedPasses=20;settings.mzFastMethod=-3;settings.mzOptimizedLayers=9;settings.mzRdna2Int8=5;
+    assert(NormalizeSettings(settings)&&settings.mzInterleavedPasses==8&&settings.mzFastMethod==0&&settings.mzOptimizedLayers==3&&settings.mzRdna2Int8==1);
+    status.mzModels=15;status.mzNetwork=3;status.mzInt8=1;status.mzExperimental=4;std::memcpy(&statusCopy,&status,sizeof(status));
+    assert(statusCopy.mzModels==15&&statusCopy.mzNetwork==3&&statusCopy.mzInt8==1&&statusCopy.mzExperimental==4&&statusCopy.stallMs==3646);
+    static_assert(Version==7&&sizeof(WireSettings)==292&&sizeof(WireStatus)==152&&sizeof(StateSnapshot)==444);
+    printf("PASS protocol v7 WireSettings=292 WireStatus=152 StateSnapshot=444 WireCommand=16; roundtrips, table ranges, NaN/Inf, old-version rejection, revisions, command dedup, stand-down code, runtime line, stall time, mochizuki rows and status\n");
     printf("PASS fixed-width layouts Header=16 Hello=16 Texture=24 Build=104 Frame=32 Ack=48; malformed/version/old-frame/generation rejected; transport is explicit; pointer_bits=%zu\n",sizeof(void*)*8);
 }

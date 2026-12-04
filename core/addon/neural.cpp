@@ -755,9 +755,11 @@ struct State
         std::atomic<float> passTone[kMaxPasses] {};
         std::atomic<float> passSkin[kMaxPasses] {};
         std::atomic<bool> useFeedEffect { true };
-        // mochizuki's network (mochizuki.inc, MzFrameFlags): the 310.8 model instead of 310.9's, int4 mixed, and
-        // ACO's machine code, which int4 needs. Off the bridge's wire, like FeedEffect.
-        std::atomic<bool> mzOriginalModel { false }, mzInt4 { false }, mzAco { true };
+        // mochizuki's rows of the table (mochizuki.inc).
+        std::atomic<bool> mzOriginalModel, mzInt4, mzExperimental, mzStyleGrade, mzStyleGradeAccel, mzFastPasses,
+            mzAco, mzRdna2Int8;
+        std::atomic<int> mzOptimizedLayers, mzSmallOptimizedLayers, mzFastMethod, mzInterleavedPasses,
+            mzInterleavedPreset;
         // OpenGL only, and read-only from the ini like the rest of that family. The route hands over
         // between the two APIs with the imported D3D12 fences when the driver has them; setting this
         // to 0 puts it back on the CPU stall the other routes use, which is the only way to compare
@@ -1248,9 +1250,6 @@ void LoadSettings()
     if (!g.settings.inlineMode.load())
         Log("Inline=0: the engine runs async, so the game's queue does not wait for the network");
     g.settings.useFeedEffect.store(flag(L"FeedEffect", g.settings.useFeedEffect.load()));
-    g.settings.mzOriginalModel.store(flag(L"MochizukiOriginalModel", g.settings.mzOriginalModel.load()));
-    g.settings.mzInt4.store(flag(L"MochizukiInt4", g.settings.mzInt4.load()));
-    g.settings.mzAco.store(flag(L"MochizukiAco", g.settings.mzAco.load()));
     g.noBackBuffer.store(flag(L"NoBackBuffer", g.noBackBuffer.load()));
     g.noBridge.store(flag(L"NoBridge", g.noBridge.load()));
     g.settings.glSemaphores.store(flag(L"GlSemaphores", g.settings.glSemaphores.load()));
@@ -1349,8 +1348,6 @@ void ForEachSetting(Num num, Flag flag)
         num(key, g.settings.passSkin[i].load());
     }
     flag(L"FeedEffect", g.settings.useFeedEffect.load());
-    flag(L"MochizukiOriginalModel", g.settings.mzOriginalModel.load());
-    flag(L"MochizukiInt4", g.settings.mzInt4.load());
     // Stage / Events / NoBridge / NoBackBuffer are deliberately not written back. They are
     // startup diagnostics, they cannot take effect live, and rewriting them here would quietly
     // re-save a one-off value that was meant for a single run.

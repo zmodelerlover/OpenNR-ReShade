@@ -69,10 +69,6 @@ struct PanelSettings
     // which on the 32-bit route is in the game's process while the network is in the helper, so the
     // flag has nothing to reach there. Drawn only when PanelStatus::hasFeedEffect says so.
     uint32_t useFeedEffect = 0;
-    // mochizuki's network: the 310.8 model over 310.9's, and int4 mixed (made from the 310.8
-    // model). Not on the bridge's wire either, so on the 32-bit route amd-nr.ini sets them. Drawn
-    // when PanelStatus::mochizukiModels says the files are there.
-    uint32_t mzOriginalModel = 0, mzInt4 = 0;
 
     bool operator==(const PanelSettings &) const = default;
 };
@@ -173,9 +169,15 @@ struct PanelStatus
     bool runtimeInstalled[2] {};
     // mochizuki's last network build in this folder never finished, so this run took danielblnc.
     bool mochizukiCrashed = false;
-    // mochizuki on the 64-bit route: bit 0 both models are in dlssnr-amd\ (dlssnr.bin and dlssnr-small.bin),
-    // bit 1 int4 mixed is (dlssnr-int4.bin and int4\). 0 draws neither switch.
+    // mochizuki's files in dlssnr-amd\: bit 0 dlssnr-small.bin (310.9.16's model), bit 1 dlssnr.bin (310.8's),
+    // bit 2 aco\optimized (CC_SILVER_AARDWOLD_OPTIMIZED), bit 3 aco\small-optimized (CC_SMALL_FP8_OPTIMIZED).
+    // 0 draws no Network choice.
     uint32_t mochizukiModels = 0;
+    // The network the session runs (MochizukiNrInfo): 0 the FP8 one (RX 9000), 1 the RX 7000 one, 2 the same from
+    // ACO's machine code, 3 the RX 6000 one, in its INT8 form when mochizukiInt8; and the OPTIMIZED network running
+    // with its level, 1 Quality .. 4 Ultra Performance, 0 when not.
+    uint32_t mochizukiNetwork = 0, mochizukiExperimental = 0, mochizukiOptimized = 0;
+    bool mochizukiInt8 = false;
 };
 
 // What the panel asks for and cannot do itself: the owner of each is on the adapter's side --

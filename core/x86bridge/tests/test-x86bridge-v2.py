@@ -133,7 +133,7 @@ assert 'g.settings.inlineMode.store(true)' in h and 'LoadSettings();ForceInline(
 assert 'register_overlay("OpenNR (32-bit)",OnOverlay32)' in front
 assert h.index('SaveSettings();Snapshot')>h.index('case Kind::SaveSettings:')
 fields=read(n/'settings_fields.inc')
-rows=[re.fullmatch(r'X\((uint32_t|int32_t|float), ([A-Za-z]+), "([A-Za-z]*)", ([-.0-9e]+), ([-.0-9e]+), ([-.0-9e]+)\)',line) for line in fields.splitlines() if not line.startswith('//')]
+rows=[re.fullmatch(r'X\((uint32_t|int32_t|float), ([A-Za-z][A-Za-z0-9]*), "([A-Za-z0-9]*)", ([-.0-9e]+), ([-.0-9e]+), ([-.0-9e]+)\)',line) for line in fields.splitlines() if not line.startswith('//')]
 assert all(rows),'a settings_fields.inc row is not X(type, field, "Key", default, low, high)'
 # One table: each key once, only Enabled without one, every default inside its own range, and the
 # 64-bit reader, writer and panel write-back generated from it rather than written out beside it.

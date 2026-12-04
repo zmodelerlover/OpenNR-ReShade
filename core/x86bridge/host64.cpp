@@ -64,6 +64,7 @@ struct Host {
         ui::PanelStatus p;MzStatus(p);
         s.mochizuki=p.mochizuki;s.danielblnc=p.danielblnc!=nullptr?static_cast<uint32_t>(rt::B-rt::kBuilds)+1:0;s.networkMs=p.mochizuki!=0?p.mochizukiMs:p.danielblncMs;
         s.stallMs=g.standDownMs.load();
+        s.mzModels=p.mochizukiModels;s.mzNetwork=p.mochizukiNetwork;s.mzExperimental=p.mochizukiExperimental;s.mzOptimized=p.mochizukiOptimized;s.mzInt8=p.mochizukiInt8;
         return s;
     }
     void Snapshot(Kind kind,Result result=Result::Ready){

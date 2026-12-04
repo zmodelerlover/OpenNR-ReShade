@@ -54,8 +54,8 @@ bool MzSelected() {
         mz.chosen = runtime_choice::Read(ExeDirectory());
         for (int r = 0; r < runtime_choice::kCount; ++r)
             mz.installed[r] = runtime_choice::Installed(ExeDirectory(), r);
-        // The installer takes mochizuki's files out on a card that is not RX 9000 and leaves amd-nr.ini to the
-        // person, so an ini can still name it here: run danielblnc then, rather than nothing.
+        // The installer takes mochizuki's files out on a card it does not put them on and leaves amd-nr.ini to
+        // the person, so an ini can still name it here: run danielblnc then, rather than nothing.
         mz.selected =
             mz.chosen == runtime_choice::kMochizuki && mz.installed[runtime_choice::kMochizuki] ? 1
                                                                                                 : 0;
@@ -64,8 +64,10 @@ bool MzSelected() {
         const auto has = [&](const wchar_t* name) {
             return std::filesystem::exists(models / name, ec);
         };
-        mz.models = (has(L"dlssnr.bin") && has(L"dlssnr-small.bin") ? 1u : 0u) |
-                    (has(L"dlssnr-int4.bin") && has(L"int4") ? 2u : 0u);
+        // PanelStatus::mochizukiModels, as the OptiScaler fork's menu looks for each network's files.
+        mz.models = (has(L"dlssnr-small.bin") ? 1u : 0u) | (has(L"dlssnr.bin") ? 2u : 0u) |
+                    (has(L"aco/optimized/dlssnr-optimized.delta") ? 4u : 0u) |
+                    (has(L"aco/small-optimized/shaders/fixed-attention.txt") ? 8u : 0u);
         if (mz.selected == 1 && runtime_choice::MochizukiBuildDied(ExeDirectory())) {
             mz.selected = 0;
             mz.chosen = runtime_choice::kDanielblnc;
@@ -157,6 +159,10 @@ bool MzInit() {
         mz.sentValid = false;
     }
     const std::wstring dir = ExeDirectory().wstring();
+    // The RX 6000 network in its INT8 form, as the OptiScaler fork's MochizukiRdna2Int8 asks for it: read by the
+    // runtime when it picks that network, which falls back to FP16 without the files or a passing pipeline check.
+    if (g.settings.mzRdna2Int8.load())
+        SetEnvironmentVariableW(L"MZ_RDNA2_INT8", L"1");
     // ACO's machine code where dlssnr-amd\aco\ and the driver have it, as the OptiScaler fork runs it; the
     // runtime takes it once a process. A runtime from before ACO refuses the flag, and runs without it.
     LmxxfNrCreateInfo ci{sizeof ci, g.device.Get(), g.queue.Get(), dir.c_str(),
@@ -195,97 +201,7 @@ bool MzInit() {
     return true;
 }
 
-// The model's controls, from the same settings the danielblnc runtime reads: it is the same
-// network, so Structure, Tone, Skin, Style, the character mask and the per-pass profiles mean the
-// same. They go to the runtime's RenoDX stage (reno_*), which the runtime always runs and which
-// composes the picture itself, so Intensity and Colour go there too; the stage's other settings stay
-// at the runtime's defaults, as the OptiScaler fork leaves them. A runtime from before the stage reads
-// only the struct's front: the old fields are filled as before. Sent only on a change.
-void MzSendControls() {
-    if (mz.setControls == nullptr)
-        return;
-    MochizukiNrControls c = mz.defaults;
-    c.struct_size = sizeof c;
-    const PassTune first = TuningFor(0);
-    c.local_structure = first.structure;
-    c.local_tone = first.tone;
-    c.skin_structure = first.skin;
-    c.automatic_mask = g.settings.autoMask.load() != 0 ? 1u : 0u;
-    c.style = static_cast<uint32_t>(std::clamp(g.settings.style.load(), 0, 2));
-    // Encoding 0 hands the network the game's own sRGB values; 1 and 2 hand it linear light.
-    c.linear_input = g.settings.encoding.load() == 0 ? 2u : 1u;
-    for (UINT i = 1; i < State::kMaxPasses; ++i) {
-        const PassTune t = TuningFor(i);
-        MochizukiNrPassControls& p = c.pass[i - 1];
-        p.used = 1;
-        p.style = c.style;
-        p.intensity = c.intensity;
-        p.local_tone = t.tone;
-        p.local_structure = t.structure;
-        p.skin_structure = t.skin;
-        p.automatic_mask = c.automatic_mask;
-    }
-    const float intensity = std::clamp(g.settings.intensity.load(), 0.0f, 2.0f);
-    c.renodx = 1;
-    c.reno_nr_enabled = 1;
-    c.reno_intensity = intensity;
-    c.reno_style = c.style;
-    c.reno_local_tone = std::clamp(first.tone, 0.0f, 2.0f);
-    c.reno_local_structure = std::clamp(first.structure, 0.0f, 2.0f);
-    c.reno_skin_structure = std::clamp(first.skin, -1.0f, 1.0f);
-    c.reno_auto_mask = c.automatic_mask;
-    c.reno_passes = static_cast<uint32_t>(std::clamp(g.settings.passes.load(), 1, 3));
-    c.reno_color_strength = std::clamp(g.settings.colourStrength.load(), 0.0f, 1.0f);
-    // On Encoding 0 the frame arrives as 8-bit sRGB (MzToSdr); said outright all the same.
-    c.reno_source_encoding = g.settings.encoding.load() == 0 ? 1u : 2u;
-    // A later pass follows pass 1 unless it has a profile of its own (or the taper gives it one). Pass 1's
-    // Local tone is then the stage's on every pass, as RenoDX does it, where danielblnc gives later ones 0.
-    struct Pass {
-        uint32_t *follow, *style, *mask;
-        float *intensity, *tone, *structure, *skin;
-    } later[] = {
-        {&c.reno_pass_follow_0, &c.reno_pass_style_0, &c.reno_pass_auto_mask_0,
-         &c.reno_pass_intensity_0, &c.reno_pass_local_tone_0, &c.reno_pass_local_structure_0,
-         &c.reno_pass_skin_structure_0},
-        {&c.reno_pass_follow_1, &c.reno_pass_style_1, &c.reno_pass_auto_mask_1,
-         &c.reno_pass_intensity_1, &c.reno_pass_local_tone_1, &c.reno_pass_local_structure_1,
-         &c.reno_pass_skin_structure_1},
-    };
-    for (UINT i = 1; i < State::kMaxPasses && i <= std::size(later); ++i) {
-        const PassTune t = TuningFor(i);
-        const Pass& p = later[i - 1];
-        *p.follow = g.settings.passOverride[i].load() || g.settings.passTaper.load() ? 0u : 1u;
-        *p.style = c.style;
-        *p.mask = c.automatic_mask;
-        *p.intensity = intensity;
-        *p.tone = std::clamp(t.tone, 0.0f, 2.0f);
-        *p.structure = std::clamp(t.structure, 0.0f, 2.0f);
-        *p.skin = std::clamp(t.skin, -1.0f, 1.0f);
-    }
-    if (mz.sentValid && std::memcmp(&c, &mz.sent, sizeof c) == 0)
-        return;
-    if (mz.setControls(mz.session, &c) != LMXXF_NR_OK) {
-        MzSay("SetControls");
-        return;
-    }
-    mz.sent = c;
-    mz.sentValid = true;
-    Log("mochizuki: controls style %u, intensity %.2f, colour %.2f, structure %.2f, tone %.2f, skin %.2f, mask %u, "
-        "passes %u, source %s",
-        c.reno_style, static_cast<double>(c.reno_intensity),
-        static_cast<double>(c.reno_color_strength), static_cast<double>(c.reno_local_structure),
-        static_cast<double>(c.reno_local_tone), static_cast<double>(c.reno_skin_structure),
-        c.reno_auto_mask, c.reno_passes, c.reno_source_encoding == 1 ? "SDR" : "linear");
-}
-
-// The network the frames ask for: int4 mixed runs as ACO's machine code only and is made from the 310.8
-// model, so it takes that model with it, as the OptiScaler fork's menu does. A change rebuilds the network.
-uint32_t MzFrameFlags() {
-    const bool int4 = g.settings.mzInt4.load() && g.settings.mzAco.load();
-    return (int4 ? LMXXF_NR_FRAME_FLAG_INT4 : 0u) |
-           (int4 || g.settings.mzOriginalModel.load() ? LMXXF_NR_FRAME_FLAG_ORIGINAL_MODEL : 0u);
-}
-
+#include "mochizuki_controls.inc"
 #include "mochizuki_sdr.inc"
 
 // PrepareFrame refused a frame. While a network builds that is the build; with none under way the
@@ -426,6 +342,7 @@ bool MzRecord(ID3D12GraphicsCommandList*& cmd, bool haveMotion, UINT passes,
         mz.goodScale = g.settings.scale.load();
         mz.goodPasses = g.settings.passes.load();
     }
+    MzNetworkLog(info);
     return true;
 }
 
@@ -471,6 +388,7 @@ void MzStatus(PanelStatus& st) {
     if (st.mochizuki == 4)
         st.mochizukiNote = mz.refusal;
     st.mochizukiMs = info.gpu_ms_median;
+    MzNetworkStatus(info, st);
 }
 
 void MzChoose(const PanelActions& actions) {

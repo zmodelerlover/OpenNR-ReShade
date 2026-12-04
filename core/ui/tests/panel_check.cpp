@@ -436,7 +436,8 @@ void QualityRow() {
 }
 
 // On mochizuki the RenoDX stage composes the picture, so the add-on's composition rows and the smoothing are
-// neither drawn nor offered; the model switches are drawn when the folder holds the files for them.
+// neither drawn nor offered; the Network choice is drawn when the folder holds the files for it, and mochizuki
+// 0.1.0's rows follow what they depend on.
 void MochizukiRows() {
     ui::PanelStatus st = Status64();
     ui::PanelSettings s = Base();
@@ -444,7 +445,7 @@ void MochizukiRows() {
     const char* stageRows[] = {"w:Compose", "w:Guard", "w:Guard per pass", "w:Output smoothing"};
     for (const char* row : stageRows)
         CHECK(Draw(s, st).count(row), "danielblnc: '%s' missing", row);
-    CHECK(!Draw(s, st).count("w:Old model"), "Old model drawn on danielblnc");
+    CHECK(!Draw(s, st).count("w:Network") && !Draw(s, st).count("w:Style grade"), "mochizuki rows drawn on danielblnc");
     st.mochizuki = 2;
     for (const char* row : stageRows)
         CHECK(!Draw(s, st).count(row), "mochizuki: '%s' drawn", row);
@@ -452,10 +453,20 @@ void MochizukiRows() {
           "the cascade offers composition rows on mochizuki");
     CHECK(Draw(s, st).count("w:Intensity") && Draw(s, st).count("w:Local tone"),
           "mochizuki lost Intensity or Local tone");
-    CHECK(!Draw(s, st).count("w:Old model") && !Draw(s, st).count("w:int4 mixed"),
-          "model switches drawn without the files");
-    st.mochizukiModels = 3;
-    CHECK(Draw(s, st).count("w:Old model") && Draw(s, st).count("w:int4 mixed"), "model switches missing");
+    CHECK(!Draw(s, st).count("w:Network"), "Network drawn without the files");
+    st.mochizukiModels = 15;
+    CHECK(Draw(s, st).count("w:Network") && !Draw(s, st).count("w:Optimized layers"), "Network missing");
+    s.mzExperimental = 1;
+    s.mzStyleGrade = 1;
+    CHECK(Draw(s, st).count("w:Optimized layers"), "CC_SMALL_FP8_OPTIMIZED without its level");
+    CHECK(Draw(s, st).count("w:Faster grade") && !Draw(s, st).count("w:Interleaved passes"), "grade or fast rows");
+    s.mzFastPasses = 1;
+    s.mzFastMethod = 4;
+    CHECK(Draw(s, st).count("w:Fast method") && Draw(s, st).count("w:Interleaved passes"), "Interleaved rows missing");
+    CHECK(!Draw(s, st).count("w:INT8 network (restart)"), "INT8 drawn off the RX 6000");
+    st.mochizukiNetwork = 3;
+    CHECK(Draw(s, st).count("w:INT8 network (restart)") && !Draw(s, st).count("w:Faster grade"),
+          "RX 6000 rows wrong");
 }
 
 } // namespace

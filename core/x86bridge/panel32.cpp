@@ -81,6 +81,7 @@ ui::PanelStatus BridgeStatus(){
     ReadRuntime(s);
     s.mochizuki=w.mochizuki;
     if(w.mochizuki!=0)s.mochizukiMs=w.networkMs;
+    s.mochizukiModels=w.mzModels;s.mochizukiNetwork=w.mzNetwork;s.mochizukiExperimental=w.mzExperimental;s.mochizukiOptimized=w.mzOptimized;s.mochizukiInt8=w.mzInt8!=0;
     // The wire names the build (its index + 1), and the build says whether it has Quality.
     if(w.danielblnc!=0&&w.danielblnc<=std::size(rt::kBuilds)){s.danielblnc=rt::kBuilds[w.danielblnc-1].kVersion;s.danielblncMs=w.networkMs;
         s.hasQuality=rt::kBuilds[w.danielblnc-1].kQuality!=0;}
