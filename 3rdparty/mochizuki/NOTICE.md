@@ -1,8 +1,9 @@
 # The mochizuki runtime's C ABI, vendored
 
 `LmxxfNrApi.h` and `MochizukiNrControls.h`, copied unmodified from the OptiScaler AMD NR fork
-(<https://github.com/MatheusFerreiraS/neural-amd-opti>, branch `dlss-neural-rendering`, after
-commit `b019c9e2b`, the ABI of the runtime with the RenoDX stage, the 310.9.16 model and int4):
+(<https://github.com/MatheusFerreiraS/neural-amd-opti>, commit `9ece2b51a`, OptiScaler 0.7.1-opennr: the ABI of
+the runtime synced to mochizuki v0.1.0-hotfix, with CC_SMALL_FP8_OPTIMIZED, Style Grade Acceleration, Passes (fast)
+Interleaved and the RX 7000 and RX 6000 networks):
 `OptiScaler/dlssnr/backend/lmxxf_runtime/LmxxfNrApi.h` and
 `OptiScaler/dlssnr/backend/mochizuki_runtime/MochizukiNrControls.h`.
 

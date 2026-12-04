@@ -84,9 +84,10 @@ extern "C"
 /* The 1080 tier on 1920x1088 instead of NVIDIA's 1920x1152 (DLSS5_NETWORK_1080_ROWS=1088): about 4% faster, slightly
    lossy at the bottom rows. A change rebuilds the network. */
 #define LMXXF_NR_FRAME_FLAG_COMPACT_1080 (1u << 7)
-/* mochizuki only: the int4 mixed network (upstream's [Int4Mixed]), faster, the picture slightly different. Needs the
-   session's ACO and dlssnr-amd\int4\ with dlssnr-int4.bin; else the default network, and the log says why. A change
-   rebuilds the network, the frames keeping the current one meanwhile while VRAM allows. */
+/* mochizuki only: upstream's CC_SILVER_AARDWOLD_OPTIMIZED (int4 mixed until 0.0.8.3), the 310.8 model made faster, at
+   MochizukiNrControls::optimized_layers. Needs RDNA4, the session's ACO and dlssnr-amd\aco\optimized (with int4 layers
+   also int4*\); its weights are made from dlssnr.bin on first use. Else CC_SILVER_AARDWOLD or the Quality level, and
+   the log says why. A change rebuilds the network, the frames keeping the current one meanwhile while VRAM allows. */
 #define LMXXF_NR_FRAME_FLAG_INT4 (1u << 8)
 /* lmxxf, three passes: run two and extrapolate the third from them (upstream's DLSS5_MULTI_PASS_PREDICT): about a
    third less time, close to a real third pass. */
@@ -102,7 +103,9 @@ extern "C"
    answer has around it, so thin edges do not gain a rim that grows every pass. Per frame, no rebuild. */
 #define LMXXF_NR_FRAME_FLAG_ANTI_HALO (1u << 12)
 /* mochizuki: the 310.8 model (dlssnr-amd\dlssnr.bin) instead of 310.9's new one (dlssnr-small.bin, about a third
-   faster, the default when it is there). int4 mixed exists for the 310.8 model only. A change rebuilds the network. */
+   faster, the default when it is there). int4 mixed exists for the 310.8 model only. A change rebuilds the network.
+   lmxxf: the 71-block model instead of 310.9's 31-block Small one (upstream 0.44's 0.5x, in <weights>\small), which
+   runs by default at any pass count when it is there. A change rebuilds the network. */
 #define LMXXF_NR_FRAME_FLAG_ORIGINAL_MODEL (1u << 13)
 /* Two or more passes: the first pass's answer as well, in LmxxfNrJob::first_pass_output, for person protection. A
    texture of the frame's size, readable after RecordOutputs as private_output is. Needs the job's full size; a runtime
@@ -111,6 +114,10 @@ extern "C"
 /* lmxxf: the codec's white point measured from the frame's mean luminance (auto_white) instead of a fixed 1.0, on the
    encode and every decode, for games that hand very dark linear colour. Per frame, no rebuild. */
 #define LMXXF_NR_FRAME_FLAG_AUTO_WHITE (1u << 15)
+/* mochizuki, RDNA4 with the session's ACO: upstream's CC_SMALL_FP8_OPTIMIZED (CC_SMALL_FP8_EXPERIMENTAL until 0.1.0),
+   310.9's new model made faster, the picture somewhat different, at MochizukiNrControls::small_optimized_layers (needs
+   dlssnr-amd\aco\small-optimized*; its weights are made from dlssnr-small.bin on first use). Anything missing: the new model, and the log says why. A change rebuilds the network, as INT4. */
+#define LMXXF_NR_FRAME_FLAG_EXPERIMENTAL (1u << 16)
 
     typedef struct LmxxfNrFrameInfo
     {
@@ -128,10 +135,10 @@ extern "C"
         float color_strength;    /* Colour strength: lmxxf 0..2, mochizuki 0..4, default 1.0; above 1 extrapolates */
         uint32_t debug_view;     /* 0=normal, 1=proxy, 2=neural solo, 3=diff 20x, 4=tint */
         float model_scale;       /* 0.25..1.0, default 1.0 */
-        uint32_t passes;         /* network runs per frame, each on the previous output: 1..3 (mochizuki 1..30), 0 = 1 */
-        void* motion;            /* ID3D12Resource*, the game's motion vectors; required for TEMPORAL */
-        uint32_t motion_state;   /* D3D12_RESOURCE_STATES at RecordInputs */
-        uint32_t motion_width;   /* extent the vectors cover; 0 = color_width x color_height */
+        uint32_t passes;       /* network runs per frame, each on the previous output: 1..3 (mochizuki 1..30), 0 = 1 */
+        void* motion;          /* ID3D12Resource*, the game's motion vectors; required for TEMPORAL */
+        uint32_t motion_state; /* D3D12_RESOURCE_STATES at RecordInputs */
+        uint32_t motion_width; /* extent the vectors cover; 0 = color_width x color_height */
         uint32_t motion_height;
         float motion_scale_x; /* value * scale = pixels of that extent (the NGX and FFX convention) */
         float motion_scale_y;

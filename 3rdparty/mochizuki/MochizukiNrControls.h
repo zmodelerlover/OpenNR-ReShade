@@ -178,6 +178,45 @@ extern "C"
         float reno_norm_slew_stops;
         float reno_mvec_scale_x;
         float reno_mvec_scale_y;
+        /* Natural and Cinematic graded after the network, as NVIDIA's DLL does (upstream 0.0.7's Style Grade):
+         * 1 (default, also for a host whose struct ends before it), 0 the picture these styles had before. Per
+         * frame, no rebuild. */
+        uint32_t style_grade;
+        /* Upstream 0.0.8.2's [Network] History Precision: 16 (default, also for a host whose struct ends before it)
+         * keeps the temporal history in RGBA16F as NVIDIA's DLL does, 32 in RGBA32F. A change rebuilds the network. */
+        uint32_t history_precision;
+        /* The RenoDX stage's [Preprocess] Inverse (0.0.8.1): 1 (default) the network's change comes back through the
+         * bounded inverse of the curve, 0 as its ratio in the picture the network was shown. Per frame. */
+        uint32_t preprocess_inverse;
+        /* MochizukiRenoOptions.inc's Passes (fast) block (0.0.8.1): the network once a frame, its change strengthened. */
+        uint32_t reno_passes_mode;
+        uint32_t reno_fast_method;
+        float reno_fast_passes_0;
+        float reno_fast_passes_1;
+        float reno_fast_passes_2;
+        uint32_t reno_fast_halo_limit_0;
+        uint32_t reno_fast_halo_limit_1;
+        uint32_t reno_fast_halo_limit_2;
+        float reno_fast_fine_0;
+        float reno_fast_fine_1;
+        float reno_fast_fine_2;
+        float reno_fast_edit_strength;
+        /* Upstream 0.0.8.3's [Network] OptimizedLayers, for CC_SILVER_AARDWOLD_OPTIMIZED (LMXXF_NR_FRAME_FLAG_INT4): 0
+         * Quality, 1 Balanced, 2 Performance, 3 Ultra Performance (default, also for a host whose struct ends before
+         * it). A change rebuilds the network. */
+        uint32_t optimized_layers;
+        /* Upstream 0.1.0's [CC_SMALL_FP8_OPTIMIZED] Layers, for CC_SMALL_FP8_OPTIMIZED (LMXXF_NR_FRAME_FLAG_EXPERIMENTAL):
+         * 0 or 1 Quality (default, also for a host whose struct ends before it), 2 Performance, 3 Ultra Performance. A
+         * change rebuilds the network. */
+        uint32_t small_optimized_layers;
+        /* Upstream 0.1.0's [Network] Style Grade Acceleration: 1 (default, also for a host whose struct ends before it)
+         * Natural and Cinematic graded in closed form, 0 in the table form as before. Per frame, no rebuild. */
+        uint32_t style_grade_accel;
+        /* Passes (fast) Interleaved (upstream 0.0.9, reno_fast_method 4): its legacy pass count 2..8 (default 3), its
+         * preset 1 (0.0.8.4's method, the default) or 2, and its depth disocclusion check (1 on, the default). */
+        uint32_t reno_fast_interleaved_passes;
+        uint32_t reno_fast_interleaved_preset;
+        uint32_t reno_fast_interleaved_depth;
     } MochizukiNrControls;
 
     /* What the session is doing, for a menu. Safe to ask from any thread, at any rate. */
@@ -201,11 +240,22 @@ extern "C"
         float preprocess_ev;         /* the preprocess's auto exposure in EV, bias included; NaN when not metering */
         float white_point; /* the white point the last frame used, the game's exposure applied (linear colour) */
         /* While building: 1 planning, 2 reading the weights, 3 uploading them, 4 making the pipelines (build_done of
-           build_total), 5 finishing; 0 otherwise. */
+           build_total), 5 finishing, 6 the RX 7000's or RX 6000's pipeline check (once per driver); 0 otherwise. */
         uint32_t build_stage;
         uint32_t build_done, build_total;
         uint32_t renodx_effective; /* 1: the network the frames run on is the RenoDX stage's */
-        /* The fields end at byte 348 (struct_size as the runtime fills it); sizeof has 4 bytes of tail padding. */
+        /* The session's network: 0 the FP8 one (RX 9000), 1 the RDNA3 one on FP16 matrices, compiled by the driver
+           (RX 7000, experimental), 2 the RDNA3 one from ACO's gfx11 machine code, 3 the RDNA2 one, its matrices emulated
+           in ALU (RX 6000, experimental). */
+        uint32_t network;
+        /* CC_SMALL_FP8_OPTIMIZED (CC_SMALL_FP8_EXPERIMENTAL's successor): 0 not running, else 1 + its level (1 Quality,
+           3 Performance, 4 Ultra Performance) */
+        uint32_t experimental;
+        /* CC_SILVER_AARDWOLD_OPTIMIZED: 0 not running, else 1 + its Optimized layers level (1 Quality .. 4 Ultra
+           Performance) */
+        uint32_t optimized;
+        uint32_t rdna2_int8; /* 1: the RX 6000 network runs its INT8 form (shaders-rdna2-int8) */
+        /* The fields end at byte 364; sizeof is 368. */
     } MochizukiNrInfo;
 
     /* All but GetFeatures return an LmxxfNrStatus. SetControls takes effect on the next PrepareFrame; call it on the
@@ -220,6 +270,10 @@ extern "C"
      * it. 0, or a value that is not finite and positive, goes back to white_point alone. Call it before PrepareFrame
      * on the thread that calls it; it never fails the session. */
     typedef int32_t (*PFN_MochizukiNrSetExposure)(void* context, float exposure);
+    /* Process exit, before the loader shuts down, with no other thread inside the session: ends it like Destroy, with
+     * a game queue given 2 s to drain instead of 30. During a network build it does nothing and returns
+     * LMXXF_NR_UNAVAILABLE. */
+    typedef int32_t (*PFN_MochizukiNrDestroyAtExit)(void* context);
 
 #ifdef _WIN32
 #ifdef MOCHIZUKI_NR_RUNTIME_EXPORTS
