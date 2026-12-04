@@ -1,9 +1,31 @@
 ﻿# Changelog
 
-## v0.7.16 - 2026-12-04 - AMD_Neural_Feed.fx with Read from the game off
+## v0.8.0 - 2026-12-04 - mochizuki 0.1.0
 
-Built on v0.7.15 with the same runtimes and the same bridge protocol (v6).
+Built on v0.7.15. The 32-bit bridge protocol is now v7: install `amd-nr.addon32` and `amd-nr-host64.exe` from the
+same release. The danielblnc runtime is unchanged.
 
+- **mochizuki 0.1.0, with what the OptiScaler fork offers for it.** The panel's mochizuki rows, on both routes:
+  - **Network**, by its name in NVIDIA's DLL: CC_SMALL_FP8 (310.9.16's model, the default), CC_SMALL_FP8_OPTIMIZED
+    (that model made faster), CC_SILVER_AARDWOLD (310.8's model) and CC_SILVER_AARDWOLD_OPTIMIZED (the 310.8 model
+    made faster, its picture very close). The two OPTIMIZED ones need ACO on an RX 9000 and their files in
+    `dlssnr-amd\aco\`; their weights are made from the installed model the first time. Each has an
+    **Optimized layers** choice (Quality, Performance, Ultra Performance; the 310.8 one also Balanced). A network
+    that cannot run here says why under the list.
+  - **Style grade** (Natural and Cinematic graded after the network, as NVIDIA's DLL does) and **Faster grade**,
+    the same grade in one step, a little less GPU time (RX 9000).
+  - **Fast passes**: the network once a frame with its change strengthened, by Extrapolation, Feedback, Hybrid,
+    Edit strength or **Interleaved** (the passes it stands for run one per frame, each with its own history), with
+    Interleaved's pass count and preset.
+  - **ACO machine code** and, on an RX 6000, the **INT8 network**, both on by default and taken when the game
+    starts again.
+  - On an RX 7000 or RX 6000 with that card's network installed, the panel says which one runs (experimental), and
+    a line names the OPTIMIZED network and level running. `amd-nr.log` says the same when it changes.
+  - The `amd-nr.ini` keys are the OptiScaler fork's (`MochizukiExperimental`, `MochizukiSmallOptimizedLayers`,
+    `MochizukiInt4`, `MochizukiOptimizedLayers`, `MochizukiStyleGrade`, `MochizukiStyleGradeAcceleration`,
+    `MochizukiRenoPassesMode`, `MochizukiRenoFastMethod`, `MochizukiRenoFastInterleavedPasses`,
+    `MochizukiRenoFastInterleavedPreset`, `MochizukiAco`, `MochizukiRdna2Int8`); an ini from before keeps its
+    model choice. With the defaults the picture is the same as v0.7.15's.
 - **AMD_Neural_Feed.fx works with Read from the game off** (installer issue #7, GTA V with LumeniteFX). A game
   buffer taken before the switch went off kept the effect's motion out, and with the switch off the effect's
   motion and depth did not cross at all, so the motion stayed on optical flow. Now the switch only stops the
