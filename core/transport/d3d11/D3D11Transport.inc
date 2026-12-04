@@ -111,16 +111,15 @@ void CrossGuides() {
     if (d3d11guides::FallBackToPreClear(g.guideDepth, !g.depthUsable.load(), g.depthVaried.load(),
                                         Log))
         RearmGuideProbe(false);
-    if (g.settings.useGameGuides.load()) {
-        // The effect's depth is already a plain R32_FLOAT, which opens on the second device as
-        // it stands. It goes down the motion path -- one CopyResource -- rather than the depth
-        // one, whose snapshot and compute pass exist only to get a planar depth-stencil format
-        // into a shape that can cross at all.
-        if (g.settings.useDepth.load())
-            PrepareGuide(g.guideDepth, !g.guideDepth.external);
-        if (g.settings.useMotion.load())
-            PrepareGuide(g.guideMotion, false);
-    }
+    // The effect's depth is already a plain R32_FLOAT, which opens on the second device as it
+    // stands. It goes down the motion path -- one CopyResource -- rather than the depth one, whose
+    // snapshot and compute pass exist only to get a planar depth-stencil format into a shape that
+    // can cross at all. Read from the game off still lets the effect's guides cross (installer #7).
+    const bool game = g.settings.useGameGuides.load();
+    if (g.settings.useDepth.load() && (game || g.guideDepth.external))
+        PrepareGuide(g.guideDepth, !g.guideDepth.external);
+    if (g.settings.useMotion.load() && (game || g.guideMotion.external))
+        PrepareGuide(g.guideMotion, false);
 }
 
 // One frame across the bridge: the game's back buffer goes over, the network runs on our device,

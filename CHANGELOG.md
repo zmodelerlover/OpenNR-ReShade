@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## Unreleased
+
+- **AMD_Neural_Feed.fx works with Read from the game off** (installer issue #7, GTA V with LumeniteFX). A game
+  buffer taken before the switch went off kept the effect's motion out, and with the switch off the effect's
+  motion and depth did not cross at all, so the motion stayed on optical flow. Now the switch only stops the
+  game's own buffers.
+- **LumeniteFX Kernel is found under its new file name**, `lumenitefx_KERNEL.fx` (renamed upstream on
+  2026-12-04), as well as the old `lumenite_Kernel.fx`.
+
 ## v0.7.15 - 2026-10-23 - danielblnc async without flicker, empty game motion
 
 Built on v0.7.14 with the same runtimes and the same bridge protocol (v6).

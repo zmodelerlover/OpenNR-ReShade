@@ -1559,8 +1559,11 @@ void AdoptFeedEffect()
     bool below = false;
     const char *providerTech = ticked ? FeedProviderOn(below) : nullptr;
     const bool provider = providerTech != nullptr;  // below the effect too, a frame late, and said so
-    const bool haveGameMotion = g.guideMotion.chosen != nullptr && !g.guideMotion.external;
-    const bool haveGameDepth = g.guideDepth.chosen != nullptr && !g.guideDepth.external;
+    // A game buffer left chosen while Read from the game is off is not read, and must not keep the
+    // effect out (installer #7: GTA V, the effect's motion never taken with the switch off).
+    const bool gameGuides = g.settings.useGameGuides.load();
+    const bool haveGameMotion = gameGuides && g.guideMotion.chosen != nullptr && !g.guideMotion.external;
+    const bool haveGameDepth = gameGuides && g.guideDepth.chosen != nullptr && !g.guideDepth.external;
     // The probe's all-zero demotion (probes.inc) holds until one of these changes, not the outputs.
     const int inputs = (ticked ? 1 : 0) | (haveGameMotion ? 8 : 0) | (haveGameDepth ? 16 : 0) |
                        (provider ? 32 : 0) | (below ? 64 : 0) | (providerTech != nullptr ? 256 : 0);

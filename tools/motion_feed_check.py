@@ -63,6 +63,7 @@ inc = (ROOT / "core/temporal/motion_feed.inc").read_text()
 cpp = (ROOT / "core/addon/neural.cpp").read_text()
 probes = (ROOT / "core/addon/probes.inc").read_text()
 host = (ROOT / "core/x86bridge/host64.cpp").read_text()
+d3d11 = (ROOT / "core/transport/d3d11/D3D11Transport.inc").read_text()
 src = "".join(p.read_text(encoding="utf-8", errors="replace") for p in (ROOT / "core").rglob("*")
               if p.suffix in (".cpp", ".inc", ".h"))
 flow = [" ".join(s.split()) for s in re.findall(r"opticalFlow\s*\.\s*(?:store|exchange)\s*\((.*?)\);", src, re.S)]
@@ -70,7 +71,7 @@ flow = [" ".join(s.split()) for s in re.findall(r"opticalFlow\s*\.\s*(?:store|ex
 # kMvProviders row shares a word with that block's AMDNR_PROVIDER_NAME, and with no other block's.
 fx = (ROOT / "effects/AMD_Neural_Feed.fx").read_text(encoding="utf-8")
 feed = (ROOT / "core/addon/feed_provider.inc").read_text(encoding="utf-8")
-words = lambda text: {w for w in re.split(r"[^a-z0-9]+", text.lower()) if w and w not in ("fx", "motion")}
+words = lambda text: {w for w in re.split(r"[^a-z0-9]+", text.lower()) if w and w not in ("fx", "motion", "lumenitefx")}
 names = {int(n): words(name) for n, name in re.findall(
     r'#(?:el)?if AMDNR_MV_PROVIDER == (\d)[^#]*?(?:#[^d][^#]*?)*?#define AMDNR_PROVIDER_NAME "([^"]+)"', fx)}
 names[0] = words(re.search(r'#else[^#]*#define AMDNR_PROVIDER_NAME "([^"]+)"', fx).group(1))
@@ -86,6 +87,10 @@ fails = [why for ok, why in [
     ("else if (sceneMoved)\n                    ++g.feedZeroProbes;" in probes and "g.feedRetryAt = g.status.frame + wait;" in probes
      and "g.status.frame >= g.feedRetryAt" in cpp,
      "probes.inc/neural.cpp: a still scene can demote the effect's motion, or the demotion lasts the session"),
+    # Read from the game off: a game buffer still chosen keeps nothing out, and the effect's guides still cross.
+    ("gameGuides && g.guideMotion.chosen" in cpp and "gameGuides && g.guideDepth.chosen" in cpp
+     and "(game || g.guideMotion.external)" in d3d11 and "(game || g.guideDepth.external)" in d3d11,
+     "neural.cpp/D3D11Transport.inc: with Read from the game off the effect's motion or depth is kept out (installer #7)"),
     ("asuint(v) & 0x7fffffff" in inc, "motion_feed.inc: the shader lost the bit compare"),
     (not re.search(r"maxPx\s*<=\s*0\.0f\)\s*\n\s*return;", inc), "motion_feed.inc: FeedMotion skips again with no cap set"),
     (re.search(r"\bFeedMotion\(cmd,\s*haveMotion\)", cpp) is not None, "neural.cpp: FeedMotion(cmd, haveMotion) is not called"),
