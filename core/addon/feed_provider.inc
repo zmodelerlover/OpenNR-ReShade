@@ -17,7 +17,7 @@ constexpr struct
     { "MartysMods_LAUNCHPAD.fx", "MartysMods_Launchpad", 1 },
     { "vort_Motion.fx", "vort_MotionEffects", 2 },
     { "lumenite_Kernel.fx", "Lumenite_Kernel", 3 },
-    { "lumenitefx_KERNEL.fx", "Lumenite_Kernel", 3 },  // the same file, renamed upstream 2026-12-04
+    { "lumenitefx_KERNEL.fx", "Lumenite_Kernel", 3 },  // the same file under its newer name
     { "lumenite_QuantMotion.fx", "Lumenite_QuantMotion", 4 },
     { "qUINT_motionvectors.fx", "MotionVectors", 0 },
     { "dh_uber_motion.fx", "DH_UBER_MOTION_020", 0 },
