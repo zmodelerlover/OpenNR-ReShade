@@ -760,6 +760,9 @@ struct State
             mzAco, mzRdna2Int8;
         std::atomic<int> mzOptimizedLayers, mzSmallOptimizedLayers, mzFastMethod, mzInterleavedPasses,
             mzInterleavedPreset;
+        // Foveated NR's (foveation.inc).
+        std::atomic<int> foveation;
+        std::atomic<float> foveationCentreWidth, foveationCentreHeight, foveationFalloff, foveationEdge;
         // OpenGL only, and read-only from the ini like the rest of that family. The route hands over
         // between the two APIs with the imported D3D12 fences when the driver has them; setting this
         // to 0 puts it back on the CPU stall the other routes use, which is the only way to compare

@@ -87,3 +87,10 @@ X(int32_t, mzInterleavedPasses, "MochizukiRenoFastInterleavedPasses", 3, 2, 8)
 X(int32_t, mzInterleavedPreset, "MochizukiRenoFastInterleavedPreset", 1, 1, 2)
 X(uint32_t, mzAco, "MochizukiAco", 1, 0, 1)
 X(uint32_t, mzRdna2Int8, "MochizukiRdna2Int8", 1, 0, 1)
+// Foveated NR (foveation.inc), mochizuki's, as the OptiScaler fork's NrFoveation: 0 off, 1 light, 2 medium, 3 strong,
+// 4 the four values after it (shares of the screen; the fall-off a share of its height, the edge a density).
+X(int32_t, foveation, "NrFoveation", 0, 0, 4)
+X(float, foveationCentreWidth, "NrFoveationCentreWidth", 0.5, 0, 1)
+X(float, foveationCentreHeight, "NrFoveationCentreHeight", 0.6, 0, 1)
+X(float, foveationFalloff, "NrFoveationFalloff", 0.12, 0, 1)
+X(float, foveationEdge, "NrFoveationEdge", 0.5, 0.2, 1)

@@ -12,7 +12,8 @@ namespace x86bridge {
 // together by build-x86bridge.ps1, and a mismatched pair is refused at the header. Version 6: WireStatus
 // carries how long the GPU held the job that stood the network down, so the frontend switches it off too.
 // Version 7 (v0.8.0): mochizuki 0.1.0's rows join the settings table, and WireStatus says which of its
-// networks the folder has and which one runs, so the 32-bit panel draws the same rows as the 64-bit one.
+// networks the folder has and which one runs, so the 32-bit panel draws the same rows as the 64-bit one;
+// Foveated NR's five rows came with them.
 constexpr uint32_t Magic=0x42313158, Version=7;
 enum class Kind:uint32_t { Hello=1, Build=2, Frame=3, Drop=4, Quit=5, GetState=6, SetState=7, SaveSettings=8, ReloadSettings=9, Command=10, Status=11 };
 enum class Result:uint32_t { Original=0, Neural=1, Error=2, Ready=3, Transport=4 };
@@ -79,10 +80,10 @@ static_assert(sizeof(Build)==104 && offsetof(Build,motion)==80);
 static_assert(sizeof(Frame)==32 && offsetof(Frame,resetHistory)==24 && offsetof(Frame,guideTaken)==28);
 static_assert(sizeof(Ack)==48 && offsetof(Ack,generation)==24 && offsetof(Ack,luidHigh)==44);
 static_assert(std::is_trivially_copyable_v<Build> && std::is_standard_layout_v<Frame>);
-static_assert(sizeof(WireSettings)==292 && offsetof(WireSettings,passOverride)==244);
+static_assert(sizeof(WireSettings)==312 && offsetof(WireSettings,passOverride)==264);
 static_assert(sizeof(WireCommand)==16 && offsetof(WireCommand,code)==8);
 static_assert(sizeof(WireStatus)==152 && offsetof(WireStatus,depthMin)==72 && offsetof(WireStatus,reason)==112 && offsetof(WireStatus,stallMs)==128 && offsetof(WireStatus,mzModels)==132);
-static_assert(sizeof(StateSnapshot)==444 && offsetof(StateSnapshot,status)==292);
+static_assert(sizeof(StateSnapshot)==464 && offsetof(StateSnapshot,status)==312);
 #define CHECK_WIRE(T) static_assert(std::is_trivially_copyable_v<T> && std::is_standard_layout_v<T>);
 CHECK_WIRE(Header) CHECK_WIRE(Hello) CHECK_WIRE(Texture) CHECK_WIRE(Build) CHECK_WIRE(Frame) CHECK_WIRE(Ack)
 CHECK_WIRE(WireSettings) CHECK_WIRE(WireCommand) CHECK_WIRE(WireStatus) CHECK_WIRE(StateSnapshot)

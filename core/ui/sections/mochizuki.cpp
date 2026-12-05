@@ -149,6 +149,22 @@ void DrawMochizuki(PanelSettings &s, const PanelStatus &st)
     }
     FastPasses(s);
 
+    int fov = s.foveation;
+    if (ImGui::Combo(T("Foveated NR (experimental)", "NR foveado (experimental)"), &fov,
+                     T("Off\0Light\0Medium\0Strong\0Custom (ini)\0",
+                       "Desligado\0Leve\0Médio\0Forte\0Personalizado (ini)\0")))
+        s.foveation = fov;
+    Help("The network runs on a smaller copy of the frame: full resolution in the centre, lower toward the edges, and "
+         "its change is put back on the full frame, so the game's own detail stays everywhere and only the effect gets "
+         "softer at the sides. NR pixels at 16:9: about 80% light, 70% medium, 45-50% strong. Each change rebuilds the "
+         "network and restarts its history. Custom takes NrFoveationCentreWidth/Height, NrFoveationFalloff and "
+         "NrFoveationEdge from amd-nr.ini.",
+         "A rede roda numa cópia menor do quadro: resolução cheia no centro, menor para as bordas, e a mudança dela "
+         "volta para o quadro inteiro, então o detalhe do próprio jogo fica em todo lugar e só o efeito fica mais "
+         "suave nos lados. Pixels da rede em 16:9: cerca de 80% leve, 70% médio, 45-50% forte. Cada mudança "
+         "reconstrói a rede e recomeça o histórico. Personalizado usa NrFoveationCentreWidth/Height, "
+         "NrFoveationFalloff e NrFoveationEdge do amd-nr.ini.");
+
     bool aco = s.mzAco != 0;
     if (ImGui::Checkbox(T("ACO machine code (restart)", "Código de máquina ACO (reiniciar)"), &aco))
         s.mzAco = aco ? 1u : 0u;

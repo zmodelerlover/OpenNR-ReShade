@@ -445,7 +445,9 @@ void MochizukiRows() {
     const char* stageRows[] = {"w:Compose", "w:Guard", "w:Guard per pass", "w:Output smoothing"};
     for (const char* row : stageRows)
         CHECK(Draw(s, st).count(row), "danielblnc: '%s' missing", row);
-    CHECK(!Draw(s, st).count("w:Network") && !Draw(s, st).count("w:Style grade"), "mochizuki rows drawn on danielblnc");
+    CHECK(!Draw(s, st).count("w:Network") && !Draw(s, st).count("w:Style grade") &&
+              !Draw(s, st).count("w:Foveated NR (experimental)"),
+          "mochizuki rows drawn on danielblnc");
     st.mochizuki = 2;
     for (const char* row : stageRows)
         CHECK(!Draw(s, st).count(row), "mochizuki: '%s' drawn", row);
@@ -463,6 +465,7 @@ void MochizukiRows() {
     s.mzFastPasses = 1;
     s.mzFastMethod = 4;
     CHECK(Draw(s, st).count("w:Fast method") && Draw(s, st).count("w:Interleaved passes"), "Interleaved rows missing");
+    CHECK(Draw(s, st).count("w:Foveated NR (experimental)"), "Foveated NR missing on mochizuki");
     CHECK(!Draw(s, st).count("w:INT8 network (restart)"), "INT8 drawn off the RX 6000");
     st.mochizukiNetwork = 3;
     CHECK(Draw(s, st).count("w:INT8 network (restart)") && !Draw(s, st).count("w:Faster grade"),

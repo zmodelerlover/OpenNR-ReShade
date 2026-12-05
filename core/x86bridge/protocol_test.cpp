@@ -50,11 +50,11 @@ int main(){
     status.mochizuki=2;status.danielblnc=0;status.networkMs=6.8f;std::memcpy(&statusCopy,&status,sizeof(status));assert(statusCopy.reason==2&&statusCopy.mochizuki==2&&statusCopy.networkMs==6.8f);
     status.stallMs=3646;std::memcpy(&statusCopy,&status,sizeof(status));assert(statusCopy.stallMs==3646&&statusCopy.networkMs==6.8f);
     // mochizuki's rows clamp to the table's ranges, and its status crosses as it is.
-    settings.passSkin[0]=-1;settings.mzInterleavedPasses=20;settings.mzFastMethod=-3;settings.mzOptimizedLayers=9;settings.mzRdna2Int8=5;
-    assert(NormalizeSettings(settings)&&settings.mzInterleavedPasses==8&&settings.mzFastMethod==0&&settings.mzOptimizedLayers==3&&settings.mzRdna2Int8==1);
+    settings.passSkin[0]=-1;settings.mzInterleavedPasses=20;settings.mzFastMethod=-3;settings.mzOptimizedLayers=9;settings.mzRdna2Int8=5;settings.foveation=7;settings.foveationEdge=0;
+    assert(NormalizeSettings(settings)&&settings.mzInterleavedPasses==8&&settings.mzFastMethod==0&&settings.mzOptimizedLayers==3&&settings.mzRdna2Int8==1&&settings.foveation==4&&settings.foveationEdge==.2f);
     status.mzModels=15;status.mzNetwork=3;status.mzInt8=1;status.mzExperimental=4;std::memcpy(&statusCopy,&status,sizeof(status));
     assert(statusCopy.mzModels==15&&statusCopy.mzNetwork==3&&statusCopy.mzInt8==1&&statusCopy.mzExperimental==4&&statusCopy.stallMs==3646);
-    static_assert(Version==7&&sizeof(WireSettings)==292&&sizeof(WireStatus)==152&&sizeof(StateSnapshot)==444);
-    printf("PASS protocol v7 WireSettings=292 WireStatus=152 StateSnapshot=444 WireCommand=16; roundtrips, table ranges, NaN/Inf, old-version rejection, revisions, command dedup, stand-down code, runtime line, stall time, mochizuki rows and status\n");
+    static_assert(Version==7&&sizeof(WireSettings)==312&&sizeof(WireStatus)==152&&sizeof(StateSnapshot)==464);
+    printf("PASS protocol v7 WireSettings=312 WireStatus=152 StateSnapshot=464 WireCommand=16; roundtrips, table ranges, NaN/Inf, old-version rejection, revisions, command dedup, stand-down code, runtime line, stall time, mochizuki rows and status\n");
     printf("PASS fixed-width layouts Header=16 Hello=16 Texture=24 Build=104 Frame=32 Ack=48; malformed/version/old-frame/generation rejected; transport is explicit; pointer_bits=%zu\n",sizeof(void*)*8);
 }

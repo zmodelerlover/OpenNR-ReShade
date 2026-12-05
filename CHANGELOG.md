@@ -26,6 +26,13 @@ same release. The danielblnc runtime is unchanged.
     `MochizukiRenoPassesMode`, `MochizukiRenoFastMethod`, `MochizukiRenoFastInterleavedPasses`,
     `MochizukiRenoFastInterleavedPreset`, `MochizukiAco`, `MochizukiRdna2Int8`); an ini from before keeps its
     model choice. With the defaults the picture is the same as v0.7.15's.
+- **Foveated NR (experimental), on mochizuki**, as in the OptiScaler fork: the network runs on a smaller copy of
+  the frame, full resolution in the centre and lower toward the edges, and its change goes back on the full frame,
+  so the game's own detail stays everywhere and the effect gets softer at the sides. Light, Medium and Strong
+  (about 83%, 71% and 46% of the pixels at 1280x720), or Custom from `amd-nr.ini` (`NrFoveation` 0 to 4,
+  `NrFoveationCentreWidth`, `NrFoveationCentreHeight`, `NrFoveationFalloff`, `NrFoveationEdge`). Off by default;
+  off, the picture is exactly as without it. Each change rebuilds the network and restarts its history.
+  danielblnc does not have it.
 - **AMD_Neural_Feed.fx works with Read from the game off** (installer issue #7, GTA V with LumeniteFX). A game
   buffer taken before the switch went off kept the effect's motion out, and with the switch off the effect's
   motion and depth did not cross at all, so the motion stayed on optical flow. Now the switch only stops the

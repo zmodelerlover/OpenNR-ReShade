@@ -16,6 +16,7 @@
 #include "../../3rdparty/mochizuki/LmxxfNrApi.h"
 #include "../../3rdparty/mochizuki/MochizukiNrControls.h"
 #include "../shared/runtime_choice.h"
+#include "foveation.inc"
 
 struct Mochizuki {
     int selected = -1; // -1 until amd-nr.ini is read; then the runtime this run uses
@@ -45,6 +46,9 @@ struct Mochizuki {
     // Encoding 0: the frame as 8-bit sRGB for the runtime (MzToSdr), and the copy shader both ways.
     ComPtr<ID3D12Resource> sdr;
     ComPtr<ID3D12PipelineState> convert;
+    // Foveated NR: its passes and the grid the last frame ran on.
+    foveation::Passes fov;
+    foveation::Grid fovGrid;
 };
 // Never destroyed, like g: its session and module outlive anything that could run at exit.
 Mochizuki &mz = *new Mochizuki;
@@ -260,28 +264,43 @@ bool MzRecord(ID3D12GraphicsCommandList*& cmd, bool haveMotion, UINT passes,
     fi.struct_size = sizeof fi;
     fi.frame_id = g.status.frame;
     fi.command_list = cmd;
-    fi.color_width = g.netWidth;
-    fi.color_height = g.netHeight;
     ID3D12Resource* colour = g.settings.encoding.load() == 0 ? MzToSdr(cmd) : g.netColour.Get();
     if (colour == nullptr) {
         MzSay("no 8-bit copy of the frame");
         return true;
     }
-    fi.color = colour;
+    // netMotion is in pixels of the network's raster, pointing to where the pixel was: the NGX
+    // convention the runtime takes, at a scale of one.
+    ID3D12Resource* motion =
+        haveMotion && g.settings.useHistory.load() && g.netMotion != nullptr ? g.netMotion.Get() : nullptr;
+    // Foveated NR: the runtime gets the warped copy (and the motion warped with it) at the grid's working extent.
+    bool regrid = false;
+    const foveation::Grid grid = MzFoveation(regrid);
+    ID3D12Resource* in = colour;
+    if (grid.Active()) {
+        in = mz.fov.Warp(cmd, colour, motion, grid);
+        if (in == nullptr) {
+            MzSay("foveated NR could not warp the frame");
+            return true;
+        }
+        motion = motion != nullptr ? mz.fov.motion() : nullptr;
+    } else
+        mz.fov.Idle();
+    fi.color_width = grid.workWidth;
+    fi.color_height = grid.workHeight;
+    fi.color = in;
     fi.color_state = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
     fi.model_scale = 1.0f;
     fi.passes = passes;
-    // netMotion is in pixels of the network's raster, pointing to where the pixel was: the NGX
-    // convention the runtime takes, at a scale of one.
-    if (haveMotion && g.settings.useHistory.load() && g.netMotion != nullptr) {
+    if (motion != nullptr) {
         fi.flags = LMXXF_NR_FRAME_FLAG_TEMPORAL;
-        fi.motion = g.netMotion.Get();
+        fi.motion = motion;
         fi.motion_state = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
         fi.motion_scale_x = 1.0f;
         fi.motion_scale_y = 1.0f;
     }
     fi.flags |= MzFrameFlags();
-    fi.reset = (g.historyValid.load() & 1u) == 0 ? 1u : 0u;
+    fi.reset = (g.historyValid.load() & 1u) == 0 || regrid ? 1u : 0u;
     // Without first_pass_output: no person protection here, and a runtime from before it takes only this size.
     LmxxfNrJob job{offsetof(LmxxfNrJob, first_pass_output), nullptr, nullptr};
     if (mz.api.PrepareFrame(mz.session, &fi, &job) != LMXXF_NR_OK) {
@@ -308,6 +327,11 @@ bool MzRecord(ID3D12GraphicsCommandList*& cmd, bool haveMotion, UINT passes,
         return true;
     }
     auto* result = static_cast<ID3D12Resource*>(job.private_output);
+    if (grid.Active() && (result = mz.fov.Unwarp(cmd, result)) == nullptr) {
+        MzSay("foveated NR could not put the answer back");
+        mz.lastJob = job.handle;
+        return true;
+    }
     if (colour != g.netColour.Get()) {
         MzConvert(cmd, 52, result, g.netColour.Get());
     } else {

@@ -139,3 +139,30 @@ void MzNetworkLog(const MochizukiNrInfo& info) {
         info.optimized != 0 ? ", CC_SILVER_AARDWOLD_OPTIMIZED " : "",
         info.optimized != 0 ? kLevels[std::min(info.optimized, 4u)] : "");
 }
+
+// Foveated NR's grid at the network's extent, as the OptiScaler fork's FoveationGrid: none with NrFoveation 0, a preset
+// at 1 to 3, the four NrFoveation* values at 4. `changed` when it is not the last frame's, which the log says and the
+// history starts over for.
+foveation::Grid MzFoveation(bool& changed) {
+    const int mode = g.settings.foveation.load();
+    foveation::Grid grid{g.netWidth, g.netHeight, g.netWidth, g.netHeight};
+    if (mode > 0) {
+        foveation::Params params = foveation::Preset(mode);
+        if (mode >= 4)
+            params = {g.settings.foveationCentreWidth.load(), g.settings.foveationCentreHeight.load(),
+                      g.settings.foveationFalloff.load(), g.settings.foveationEdge.load()};
+        grid = foveation::MakeGrid(g.netWidth, g.netHeight, params);
+    }
+    // Off at both ends is no change: the frames then run as they did without foveation.
+    changed = !(grid == mz.fovGrid) && (grid.Active() || mz.fovGrid.Active());
+    if (grid == mz.fovGrid)
+        return grid;
+    if (grid.Active())
+        Log("mochizuki: foveated NR, the network at %ux%u for %ux%u (%.0f%% of the pixels; edge density %.2f x %.2f)",
+            grid.workWidth, grid.workHeight, grid.width, grid.height, 100 * grid.Share(), static_cast<double>(grid.x.e),
+            static_cast<double>(grid.y.e));
+    else if (changed || mode > 0)
+        Log("mochizuki: foveated NR off at %ux%u", grid.width, grid.height);
+    mz.fovGrid = grid;
+    return grid;
+}
