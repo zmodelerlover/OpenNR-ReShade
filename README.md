@@ -6,7 +6,7 @@ doesn't fit: D3D11 games, older APIs, 32-bit games and emulators.
 
 The network itself comes from danielblnc's [DLSS-NR-on-AMD](https://github.com/danielblnc/DLSS-NR-on-AMD) runtime or,
 on RX 9000, from mochizuki0323's [DLSSNR-AMD](https://gitlab.com/mochizuki0323/DLSSNR-AMD) Vulkan port. This project
-does not reimplement it. Current release: v0.7.15.
+does not reimplement it. Current release: v0.8.0.
 
 Discord: <https://discord.gg/wYhvS3JSHM>
 
